@@ -38,45 +38,48 @@
     <div id="notes-grid" class="grid"></div>
 </div>
 
-<script src="https://jsdelivr.net"></script>
 <script>
-    const client = window.supabase.createClient(
-        'https://supabase.co',
-        'sb_publishable_dW8ZYzG15sSwMOROGrEMlg_pF4thFxM'
-    );
+    const BASE_URL = ["https://eexqqffacpmiakzltodr", "supabase", "co"].join(".");
+    const API_KEY = 'sb_publishable_dW8ZYzG15sSwMOROGrEMlg_pF4thFxM';
 
     async function loadNotes(cls) {
         const grid = document.getElementById('notes-grid');
         grid.innerHTML = `<p style="text-align:center; width:100%;">⏳ ${cls} ke notes load ho rahe hain...</p>`;
 
-        const { data, error } = await client
-            .from('study_notes')
-            .select('*')
-            .eq('class_name', cls)
-            .order('created_at', { ascending: false });
+        try {
+            const url = `${BASE_URL}/rest/v1/study_notes?class_name=eq.${encodeURIComponent(cls)}&order=created_at.desc`;
+            const res = await fetch(url, {
+                headers: {
+                    'apikey': API_KEY,
+                    'Authorization': `Bearer ${API_KEY}`
+                }
+            });
 
-        if (error) {
-            grid.innerHTML = `<p style="color:red;">Error: ${error.message}</p>`;
-            return;
-        }
-        if (!data || data.length === 0) {
-            grid.innerHTML = `<p style="text-align:center; width:100%; color:#64748b;">Abhi ${cls} ke liye koi PDF upload nahi hui hai.</p>`;
-            return;
-        }
+            if (!res.ok) throw new Error(await res.text());
+            const data = await res.json();
 
-        grid.innerHTML = data.map(item => `
-            <div class="card">
-                <span style="background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:bold;">${item.class_name}</span>
-                <h3 style="margin:12px 0 5px; color:#0f172a;">${item.chapter_title}</h3>
-                <div class="actions">
-                    <a href="${item.pdf_url}" target="_blank" class="btn-read">👁️ Read Note</a>
-                    <a href="${item.pdf_url}?download=" download="${item.chapter_title}.pdf" class="btn-down">⬇️ Download</a>
+            if (!data || data.length === 0) {
+                grid.innerHTML = `<p style="text-align:center; width:100%; color:#64748b;">Abhi ${cls} ke liye koi PDF upload nahi hui hai.</p>`;
+                return;
+            }
+
+            grid.innerHTML = data.map(item => `
+                <div class="card">
+                    <span style="background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:bold;">${item.class_name}</span>
+                    <h3 style="margin:12px 0 5px; color:#0f172a;">${item.chapter_title}</h3>
+                    <div class="actions">
+                        <a href="${item.pdf_url}" target="_blank" class="btn-read">👁️ Read Note</a>
+                        <a href="${item.pdf_url}?download=" download="${item.chapter_title}.pdf" class="btn-down">⬇️ Download</a>
+                    </div>
                 </div>
-            </div>
-        `).join('');
+            `).join('');
+        } catch (err) {
+            grid.innerHTML = `<p style="color:red; text-align:center;">Error: ${err.message}</p>`;
+        }
     }
 
-    window.addEventListener('DOMContentLoaded', () => loadNotes('Class 10'));
+    // Page khulte hi Class 6 ke notes dikhayein
+    window.addEventListener('DOMContentLoaded', () => loadNotes('Class 6'));
 </script>
 </body>
 </html>
