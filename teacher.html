@@ -43,7 +43,9 @@
     <div id="status"></div>
 </div>
 
-<script src="https://jsdelivr.net"></script>
+<!-- SAHI AUR POORA SUPABASE SCRIPT LINK -->
+<script src="https://unpkg.com"></script>
+
 <script>
     const SUPABASE_URL = 'https://supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_dW8ZYzG15sSwMOROGrEMlg_pF4thFxM';
@@ -52,6 +54,10 @@
     async function uploadSchoolPDF() {
         const statusDiv = document.getElementById('status');
         try {
+            if (!window.supabase) {
+                throw new Error("Supabase script load nahi hui, kripya 5 second baad dubara try karein.");
+            }
+
             const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
             const className = document.getElementById('classSelect').value;
             const chapterTitle = document.getElementById('subjectName').value.trim();
