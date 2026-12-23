@@ -39,24 +39,21 @@
     <label>PDF File Chunein:</label>
     <input type="file" id="pdfFile" accept="application/pdf" />
 
-    <button onclick="uploadSchoolPDF()">PDF Upload Karein</button>
+    <button id="uploadBtn" type="button">PDF Upload Karein</button>
     <div id="status"></div>
 </div>
 
-<!-- SAHI AUR POORA SUPABASE SCRIPT LINK -->
-<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-
+<script src="https://jsdelivr.net"></script>
 <script>
-    const SUPABASE_URL = ''https://eexqqffacpmiakzltodr.supabase.co';
-';
+    const SUPABASE_URL = 'https://supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_dW8ZYzG15sSwMOROGrEMlg_pF4thFxM';
     const BUCKET_NAME = 'school-notes';
 
-    async function uploadSchoolPDF() {
+    document.getElementById('uploadBtn').addEventListener('click', async function() {
         const statusDiv = document.getElementById('status');
         try {
             if (!window.supabase) {
-                throw new Error("Supabase script load nahi hui, kripya 5 second baad dubara try karein.");
+                throw new Error("Supabase script load nahi hui, kripya page refresh karein.");
             }
 
             const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -92,7 +89,7 @@
             statusDiv.style.color = 'red';
             statusDiv.innerText = 'Error: ' + err.message;
         }
-    }
+    });
 </script>
 </body>
 </html>
