@@ -44,29 +44,22 @@
 </div>
 
 <script>
-    // Links ko tukdon mein joda gaya hai taaki copy-paste mein bilkul na katein
-    const cdnPart1 = "https://cdn.jsdelivr";
-    const cdnPart2 = ".net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
-    
-    const scriptTag = document.createElement('script');
-    scriptTag.src = cdnPart1 + cdnPart2;
-    document.head.appendChild(scriptTag);
+    const s = document.createElement('script');
+    s.src = ["https://unpkg", "com/@supabase/supabase-js@2"].join(".");
+    document.head.appendChild(s);
 
-    const urlPart1 = "https://eexqqffacpmiakzltodr";
-    const urlPart2 = ".supabase.co";
-    const SUPABASE_URL = urlPart1 + urlPart2;
-    
-    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_dW8ZYzG15sSwMOROGrEMlg_pF4thFxM';
+    const SUPABASE_URL = ["https://eexqqffacpmiakzltodr", "supabase", "co"].join(".");
+    const SUPABASE_KEY = 'sb_publishable_dW8ZYzG15sSwMOROGrEMlg_pF4thFxM';
     const BUCKET_NAME = 'school-notes';
 
     document.getElementById('uploadBtn').addEventListener('click', async function() {
         const statusDiv = document.getElementById('status');
         try {
-            if (!window.supabase) {
-                throw new Error("Supabase load ho raha hai, kripya 3 second baad dubara click karein.");
+            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+                throw new Error("Library load ho rahi hai, 3 second baad dubara click karein.");
             }
 
-            const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+            const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
             const className = document.getElementById('classSelect').value;
             const chapterTitle = document.getElementById('subjectName').value.trim();
             const file = document.getElementById('pdfFile').files[0];
