@@ -13,7 +13,7 @@
         input, select, button { width: 100%; padding: 10px; margin-top: 5px; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; }
         button { background: #0056b3; color: white; border: none; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 20px; }
         button:hover { background: #004494; }
-        #status { margin-top: 15px; text-align: center; font-weight: bold; }
+        #status { margin-top: 15px; text-align: center; font-weight: bold; word-break: break-word; }
     </style>
 </head>
 <body>
@@ -44,47 +44,69 @@
 </div>
 
 <script>
-    const s = document.createElement('script');
-    s.src = ["https://unpkg", "com/@supabase/supabase-js@2"].join(".");
-    document.head.appendChild(s);
-
-    const SUPABASE_URL = ["https://eexqqffacpmiakzltodr", "supabase", "co"].join(".");
-    const SUPABASE_KEY = 'sb_publishable_dW8ZYzG15sSwMOROGrEMlg_pF4thFxM';
-    const BUCKET_NAME = 'school-notes';
+    // Bina kisi external script ke direct Supabase REST API se upload
+    const BASE_URL = ["https://eexqqffacpmiakzltodr", "supabase", "co"].join(".");
+    const API_KEY = 'sb_publishable_dW8ZYzG15sSwMOROGrEMlg_pF4thFxM';
+    const BUCKET = 'school-notes';
 
     document.getElementById('uploadBtn').addEventListener('click', async function() {
         const statusDiv = document.getElementById('status');
+        const className = document.getElementById('classSelect').value;
+        const chapterTitle = document.getElementById('subjectName').value.trim();
+        const file = document.getElementById('pdfFile').files[0];
+
+        if (!chapterTitle || !file) {
+            statusDiv.style.color = 'red';
+            statusDiv.innerText = 'Chapter ka naam aur PDF dono dalein!';
+            return;
+        }
+
+        statusDiv.style.color = 'blue';
+        statusDiv.innerText = 'Uploading... Kripya intezar karein.';
+
         try {
-            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-                throw new Error("Library load ho rahi hai, 3 second baad dubara click karein.");
-            }
-
-            const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-            const className = document.getElementById('classSelect').value;
-            const chapterTitle = document.getElementById('subjectName').value.trim();
-            const file = document.getElementById('pdfFile').files[0];
-
-            if (!chapterTitle || !file) {
-                statusDiv.style.color = 'red';
-                statusDiv.innerText = 'Chapter ka naam aur PDF dono dalein!';
-                return;
-            }
-
-            statusDiv.style.color = 'blue';
-            statusDiv.innerText = 'Uploading... Kripya intezar karein.';
-
             const cleanName = chapterTitle.replace(/[^a-zA-Z0-9]/g, '_');
             const filePath = `${className.replace(' ', '-')}/${Date.now()}_${cleanName}.pdf`;
 
-            const { error: uploadError } = await supabaseClient.storage.from(BUCKET_NAME).upload(filePath, file, { contentType: 'application/pdf' });
-            if (uploadError) throw uploadError;
+            // 1. Direct Storage Upload
+            const uploadRes = await fetch(`${BASE_URL}/storage/v1/object/${BUCKET}/${filePath}`, {
+                method: 'POST',
+                headers: {
+                    'apikey': API_KEY,
+                    'Authorization': `Bearer ${API_KEY}`,
+                    'Content-Type': 'application/pdf'
+                },
+                body: file
+            });
 
-            const { data: urlData } = supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(filePath);
+            if (!uploadRes.ok) {
+                const errText = await uploadRes.text();
+                throw new Error('Storage Error: ' + errText);
+            }
 
-            const { error: dbError } = await supabaseClient.from('study_notes').insert([
-                { class_name: className, chapter_title: chapterTitle, pdf_url: urlData.publicUrl }
-            ]);
-            if (dbError) throw dbError;
+            // 2. Public PDF URL
+            const publicPdfUrl = `${BASE_URL}/storage/v1/object/public/${BUCKET}/${filePath}`;
+
+            // 3. Direct Database Table Insert
+            const dbRes = await fetch(`${BASE_URL}/rest/v1/study_notes`, {
+                method: 'POST',
+                headers: {
+                    'apikey': API_KEY,
+                    'Authorization': `Bearer ${API_KEY}`,
+                    'Content-Type': 'application/json',
+                    'Prefer': 'return=minimal'
+                },
+                body: JSON.stringify({
+                    class_name: className,
+                    chapter_title: chapterTitle,
+                    pdf_url: publicPdfUrl
+                })
+            });
+
+            if (!dbRes.ok) {
+                const dbErr = await dbRes.text();
+                throw new Error('Database Error: ' + dbErr);
+            }
 
             statusDiv.style.color = 'green';
             statusDiv.innerText = '✅ PDF Upload aur Website par Publish ho gayi!';
