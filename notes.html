@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GanitSpark Academy - Study Notes</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f1f5f9; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        h1 { text-align: center; color: #1e3a8a; margin-bottom: 5px; }
+        p.sub { text-align: center; color: #64748b; margin-top: 0; }
+        .btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 20px 0; }
+        .class-btn { padding: 10px 18px; border: 2px solid #2563eb; background: #eff6ff; color: #1d4ed8; border-radius: 25px; font-weight: bold; cursor: pointer; }
+        .class-btn:hover { background: #2563eb; color: white; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 20px; }
+        .card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; background: #f8fafc; }
+        .actions { display: flex; gap: 10px; margin-top: 15px; }
+        .btn-read { flex: 1; text-align: center; padding: 9px; background: #2563eb; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; }
+        .btn-down { flex: 1; text-align: center; padding: 9px; background: #10b981; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📚 GanitSpark Academy</h1>
+    <p class="sub">Study Notes & Formula Sheets (Classes 6–12)</p>
+
+    <div class="btns">
+        <button onclick="loadNotes('Class 6')" class="class-btn">Class 6</button>
+        <button onclick="loadNotes('Class 7')" class="class-btn">Class 7</button>
+        <button onclick="loadNotes('Class 8')" class="class-btn">Class 8</button>
+        <button onclick="loadNotes('Class 9')" class="class-btn">Class 9</button>
+        <button onclick="loadNotes('Class 10')" class="class-btn">Class 10</button>
+        <button onclick="loadNotes('Class 11')" class="class-btn">Class 11</button>
+        <button onclick="loadNotes('Class 12')" class="class-btn">Class 12</button>
+    </div>
+
+    <div id="notes-grid" class="grid"></div>
+</div>
+
+<script src="https://jsdelivr.net"></script>
+<script>
+    const client = window.supabase.createClient(
+        'https://supabase.co',
+        'sb_publishable_dW8ZYzG15sSwMOROGrEMlg_pF4thFxM'
+    );
+
+    async function loadNotes(cls) {
+        const grid = document.getElementById('notes-grid');
+        grid.innerHTML = `<p style="text-align:center; width:100%;">⏳ ${cls} ke notes load ho rahe hain...</p>`;
+
+        const { data, error } = await client
+            .from('study_notes')
+            .select('*')
+            .eq('class_name', cls)
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            grid.innerHTML = `<p style="color:red;">Error: ${error.message}</p>`;
+            return;
+        }
+        if (!data || data.length === 0) {
+            grid.innerHTML = `<p style="text-align:center; width:100%; color:#64748b;">Abhi ${cls} ke liye koi PDF upload nahi hui hai.</p>`;
+            return;
+        }
+
+        grid.innerHTML = data.map(item => `
+            <div class="card">
+                <span style="background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:bold;">${item.class_name}</span>
+                <h3 style="margin:12px 0 5px; color:#0f172a;">${item.chapter_title}</h3>
+                <div class="actions">
+                    <a href="${item.pdf_url}" target="_blank" class="btn-read">👁️ Read Note</a>
+                    <a href="${item.pdf_url}?download=" download="${item.chapter_title}.pdf" class="btn-down">⬇️ Download</a>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => loadNotes('Class 10'));
+</script>
+</body>
+</html>
